@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Интерактивная новогодняя открытка «Кибер-Ёлка»: наряди ёлку, включи гирлянду, спрячь шарики в коробку." />
+  <title>Кибер-Ёлка — интерактивная новогодняя открытка</title>
+  <style>
+     body {
+       font-family: monospace, sans-serif;
+       background: linear-gradient(to bottom, #2d1b3d 0%, #3d2438 55%, #1f1424 100%);
+      color: #1e293b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      margin: 0;
+      min-height: 100vh;
+    }
+
+
+    h1 {
+      color: #ef4444;
+      text-shadow: 0 0 12px rgba(239, 68, 68, 0.8);
+      text-align: center;
+      margin: 10px 0 0;
+      font-size: clamp(20px, 5vw, 32px); /* адаптивный размер текста */
+    }
+
+    /* Снежинки */
+    .snow-layer {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .flake {
+      position: absolute;
+      top: -10px;
+      width: 6px; height: 6px;
+      background: rgba(148, 163, 184, 0.8);
+      border-radius: 50%;
+      animation: fall linear infinite;
+    }
+    @keyframes fall {
+      to { transform: translateY(110vh); }
+    }
+
+    .scene {
+      position: relative;
+      width: 100%;
+      max-width: 380px;
+      aspect-ratio: 1 / 1.5;
+      margin-top: 70px;
+      border-radius: 8px;
+      box-shadow: 0 0 20px rgba(30, 41, 59, 0.15);
+      z-index: 2;
+    }
+
+    /* Ёлка */
+    .tree-layer {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 3;
+    }
+    .tree-layer {
+      clip-path: polygon(50% 0, 100% 100%, 80% 92%, 60% 100%, 40% 92%, 20% 100%, 0 100%);
+    }
+    .layer-4 {
+      top: 6%;
+      height: 28%;
+      width: 44%;
+      background: linear-gradient(to bottom, #4caf50, #2e7d32);
+    }
+    .layer-3 {
+      top: 26%;
+      height: 32%;
+      width: 64%;
+      background: linear-gradient(to bottom, #43a047, #256428);
+    }
+    .layer-2 {
+      top: 44%;
+      height: 34%;
+      width: 82%;
+      background: linear-gradient(to bottom, #388e3c, #1b5e20);
+    }
+    .layer-1 {
+      top: 62%;
+      height: 36%;
+      width: 100%;
+      background: linear-gradient(to bottom, #2e7d32, #14501a);
+    }
+
+
+    /* Звезда*/
+    .star {
+      position: absolute;
+      top: 6%;                           
+      left: 50%;
+      transform: translate(-50%, -100%);
+      width: 72px;
+      height: 72px;
+      fill: #ffca28;
+      filter: drop-shadow(0 0 14px rgba(255, 202, 40, 0.9));
+      z-index: 6;
+      animation: pulseStar 2s ease-in-out infinite;
+    }
+    @keyframes pulseStar {
+      0%, 100% { transform: translate(-50%, -100%) scale(1); filter: drop-shadow(0 0 8px rgba(255, 202, 40, 0.7)); }
+      50%      { transform: translate(-50%, -100%) scale(1.1); filter: drop-shadow(0 0 16px rgba(255, 202, 40, 1)); }
+    }
+    
+
+    /* Шарики */
+    .toy {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      cursor: grab;
+      user-select: none;
+      touch-action: none; /* чтобы на телефоне палец тянул шарик, а не прокручивал страницу */
+      z-index: 5;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    }
+    .toy:active { cursor: grabbing; }
+    .toy.red  { background: radial-gradient(circle at 30% 30%, #ff8a80, #e53935); color: rgba(239, 83, 80, 0.9); }
+    .toy.gold { background: radial-gradient(circle at 30% 30%, #ffe082, #f9a825); color: rgba(251, 192, 45, 0.9); }
+    .toy.blue { background: radial-gradient(circle at 30% 30%, #90caf9, #1e88e5); color: rgba(66, 165, 245, 0.9); }
+
+    /* Режим гирлянды: шарики светятся */
+    body.lights-on .toy {
+      animation: toyGlow 1.2s ease-in-out infinite;
+    }
+    @keyframes toyGlow {
+      0%, 100% { box-shadow: 0 4px 8px rgba(0,0,0,0.3), 0 0 6px 2px currentColor; filter: brightness(0.85); }
+      50%      { box-shadow: 0 4px 8px rgba(0,0,0,0.3), 0 0 22px 8px currentColor; filter: brightness(1.35); }
+    }
+
+    /* Исчезновение шарика при уборке в коробку */
+    .toy.put-away {
+      animation: putAway 0.4s ease-in forwards;
+      pointer-events: none;
+    }
+    @keyframes putAway {
+      to { transform: scale(0) rotate(90deg); opacity: 0; }
+    }
+
+    /* Коробка для шариков */
+    .toy-box {
+      position: relative;
+      z-index: 10;
+      margin-top: 16px;
+      width: 90px;
+      height: 64px;
+      border: 3px dashed #94a3b8;
+      border-radius: 10px;
+      background: rgba(51, 65, 85, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      user-select: none;
+      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+    }
+    .toy-box.highlight {
+      border-color: #fbbf24;
+      background: rgba(120, 90, 20, 0.6);
+      transform: scale(1.08);
+    }
+
+    .toys-panel {
+      margin-top: 16px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+      position: relative;
+      padding-bottom: 40px;
+    }
+    .btn {
+      padding: 8px 16px;
+      background: #334155;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn:hover { background: #475569; }
+
+    /* Подсказка*/
+    .hint {
+      margin-top: 8px;
+      font-size: 13px;
+      opacity: 0.7;
+      text-align: center;
+    }
+
+    /* АДАПТИВНОСТЬ: экраны от 360 до 1920 px */
+    @media (max-width: 480px) {
+      body { padding: 12px; }
+      .scene { margin-top: 60px; } /* чуть меньше отступ под звезду на телефоне */
+      .toy-box { width: 80px; height: 56px; font-size: 26px; }
+      .toys-panel { gap: 8px; }
+      .btn { padding: 8px 12px; font-size: 14px; }
+    }
+    @media (min-width: 1600px) {
+      .scene { max-width: 420px; } /* на больших мониторах ёлка чуть крупнее */
+    }
+  </style>
+</head>
+<body>
+  <div class="snow-layer" id="snowLayer"></div>
+
+  <h1>Счастливого Нового года!</h1>
+
+  <div class="scene" id="scene">
+    <div class="tree-layer layer-1"></div>
+    <div class="tree-layer layer-2"></div>
+    <div class="tree-layer layer-3"></div>
+    <div class="tree-layer layer-4"></div>  
+
+    <svg class="star" viewBox="0 0 40 40">
+      <polygon points="20,1 25,14.5 39,14.5 27.5,23.5 31.5,37.5 20,29 8.5,37.5 12.5,23.5 1,14.5 15,14.5" />
+    </svg>
+  </div>
+
+  <!-- Коробка: сюда можно прятать шарики -->
+  <div class="toy-box" id="toyBox" title="Перетащи сюда шарик, чтобы убрать его">📦</div>
+  <p class="hint">Наряди ёлку шариками, а ненужные убирай в коробку 📦</p>
+
+  <div class="toys-panel">
+    <button class="btn" onclick="spawnToy('red')">🔴 Красный шарик</button>
+    <button class="btn" onclick="spawnToy('gold')">🟡 Золотой шарик</button>
+    <button class="btn" onclick="spawnToy('blue')">🔵 Синий шарик</button>
+    <button class="btn" id="btn-lights">✨ Включить гирлянду</button>
+  </div>
+
+<script>
+  const scene = document.getElementById('scene');
+  const snowLayer = document.getElementById('snowLayer');
+  const lightsBtn = document.getElementById('btn-lights');
+  const toyBox = document.getElementById('toyBox');
+
+  function createSnow() {
+    const count = 60;
+    for (let i = 0; i < count; i++) {
+      const flake = document.createElement('div');
+      flake.classList.add('flake');
+      flake.style.left = Math.random() * 100 + 'vw';
+      flake.style.animationDuration = (Math.random() * 3 + 2) + 's';
+      flake.style.opacity = Math.random() * 0.5 + 0.3;
+      snowLayer.appendChild(flake);
+    }
+  }
+  createSnow();
+
+  function spawnToy(color) {
+    const toy = document.createElement('div');
+    toy.classList.add('toy', color);
+    toy.style.top = '80%';
+    toy.style.left = '85%';
+    scene.appendChild(toy);
+
+    let isDragging = false;
+    let offsetX, offsetY;
+
+    // Pointer Events: работает и мышкой, и пальцем на телефоне
+    toy.addEventListener('pointerdown', e => {
+      isDragging = true;
+      toy.setPointerCapture(e.pointerId); // «забираем» палец/курсор — шарик не теряется
+      const rect = toy.getBoundingClientRect();
+      offsetX = e.clientX - rect.left;
+      offsetY = e.clientY - rect.top;
+      toy.style.zIndex = 10;
+    });
+
+    toy.addEventListener('pointermove', e => {
+      if (!isDragging) return;
+      const sceneRect = scene.getBoundingClientRect();
+      const x = e.clientX - offsetX - sceneRect.left;
+      const y = e.clientY - offsetY - sceneRect.top;
+      toy.style.left = x + 'px';
+      toy.style.top = y + 'px';
+
+      // Подсвечиваем коробку, если шарик над ней
+      const boxRect = toyBox.getBoundingClientRect();
+      const overBox =
+        e.clientX >= boxRect.left && e.clientX <= boxRect.right &&
+        e.clientY >= boxRect.top  && e.clientY <= boxRect.bottom;
+      toyBox.classList.toggle('highlight', overBox);
+    });
+
+    toy.addEventListener('pointerup', e => {
+      if (!isDragging) return;
+      isDragging = false;
+      toy.style.zIndex = '';
+
+      // Отпущен ли шарик над коробкой
+      const boxRect = toyBox.getBoundingClientRect();
+      const overBox =
+        e.clientX >= boxRect.left && e.clientX <= boxRect.right &&
+        e.clientY >= boxRect.top  && e.clientY <= boxRect.bottom;
+
+      if (overBox) {
+        toy.classList.add('put-away');           // анимация исчезновения
+        setTimeout(() => toy.remove(), 400);     // и удаление со страницы
+      }
+      toyBox.classList.remove('highlight');
+    });
+  }
+
+  lightsBtn.addEventListener('click', () => {
+    document.body.classList.toggle('lights-on');
+    const on = document.body.classList.contains('lights-on');
+    lightsBtn.textContent = on ? '✨ Гирлянда включена' : '✨ Включить гирлянду';
+  });
+</script>
+</body>
+</html>
